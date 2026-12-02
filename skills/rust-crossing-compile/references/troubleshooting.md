@@ -20,6 +20,7 @@
 | macOS 提示“已损坏”而不是“无法验证开发者” | 完全未签名，或签名被 strip/lipo 破坏 | 在打包前最后一步重签，并 `xattr -dr com.apple.quarantine` |
 | 产物包名里的架构是构建机架构 | 打包脚本自动探测架构 | 平台标识必须显式传参，交叉构建时禁止自动探测 |
 | 发布 tag 与 Cargo.toml 版本不一致 | 手动发版常见 | CI 校验 tag 去掉 `v` 后与 Cargo 版本（去 `-dev`）一致 |
+| Windows 交付后 exe 被 Defender/杀软删除 | 未签名或启发式误报 | 对所有 `.exe`/`.dll` 做 Authenticode 自签名并随包分发根证书，详见 `verification.md` 的“自签名”章节；仍被删则向厂商提交误报 |
 
 ## Rust 重依赖与开关
 
