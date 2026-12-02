@@ -174,14 +174,16 @@ WinServer2019 的 ConEmu 位于：
 C:\App\ConEmuPack.230724\ConEmu64.exe
 ```
 
-前置条件：Guest 中必须已经有一个以管理员身份运行的 ConEmu 实例，或 ConEmu 的默认任务/快捷方式已配置为“以管理员身份运行”。`-new_console:a` 只是请求新控制台提权；如果 ConEmu 本身未提权且 UAC 无法交互，`guestcontrol` 会卡住或失败。实测环境的 High 是因为已有管理员 ConEmu 实例，命令被单实例转交给它，并不是 `guestcontrol` 自动提权。
+前置条件：ConEmu 已配置为以管理员身份启动（默认任务、快捷方式或 `Settings → Startup/Tasks` 中的管理员选项）。**不要求事先存在一个高权实例**。配置正确时，第一次 `-new_console:a` 就会创建高权 ConEmu 进程；之后的命令再通过单实例转发到该进程。之前观察到的高权进程就是第一次调用创建的，不是外部预先启动的。
 
 推荐提前配置：
 
-1. 在 Guest 交互桌面右键 ConEmu 快捷方式，选择“以管理员身份运行”，保持该实例不退出。
-2. 或在 ConEmu 的 `Settings → Startup/Tasks` 中为默认任务勾选“Run as administrator”（管理员/盾牌），保存配置。
+1. 在 ConEmu 的 `Settings → Startup/Tasks` 中为默认任务勾选“Run as administrator”（管理员/盾牌），保存配置。
+2. 或把 ConEmu 快捷方式设置为“以管理员身份运行”。
 3. 确认 ConEmu 单实例转发开启；若关闭，`-run` 可能启动新的普通权限实例。
-4. 先用 `whoami /groups` 验证 `Mandatory Label\High Mandatory Level`，再执行 WACK 或安装操作。
+4. 用 `whoami /groups` 验证 `Mandatory Label\High Mandatory Level`，再执行 WACK 或安装操作。
+
+如果配置缺失，`-new_console:a` 才需要 UAC 同意；headless `guestcontrol` 无法点击 UAC，会卡住或失败。
 
 用 `-new_console:a` 可以请求管理员会话，适合 WACK、导入证书、`Add-AppxPackage` 等一次性管理操作。先把命令写成 helper `.bat`，避免 ConEmu 与 `guestcontrol` 的二次转义。
 
@@ -230,7 +232,7 @@ Mandatory Label\High Mandatory Level Label S-1-16-12288
 - 提权会话只用于测试；不要长期运行，不要在里面存放凭据。
 - 该办法依赖 Guest 已安装 ConEmu 并允许 `-new_console:a`；不是所有 Windows VM 都具备。
 - `Get-Process ConEmu64` 只能说明实例存在，不能说明已提权；始终以 `whoami /groups` 的 High 标记为准。
-- 若没有预置的高权实例，`-new_console:a` 会触发 UAC；headless `guestcontrol` 无法点击 UAC，必须先在交互桌面完成一次提权，或改用已配置好的提权任务/凭据缓存。
+- 若 ConEmu 未配置为管理员启动，`-new_console:a` 会触发 UAC；headless `guestcontrol` 无法点击 UAC，必须先补好配置，或改用已配置好的提权任务/凭据缓存。
 
 2026-12-02 实测：通过该方式启动的 `whoami /groups` 为 High；未提权的 `guestcontrol` 直接启动 WACK 的 `appcert.exe` 会报 `VERR_PROC_ELEVATION_REQUIRED`，而通过 ConEmu 提权后可以执行 `C:\Program Files (x86)\Windows Kits\10\App Certification Kit\appcert.exe`。
 
