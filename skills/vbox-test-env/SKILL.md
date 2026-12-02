@@ -164,7 +164,72 @@ winpsh "Get-ChildItem C:\work"
 winpsex "whoami"
 ```
 
-`wincmd`/`winpsh`/`winpsex` 都无法在控制台下以管理员权限运行，因为无法通过 console 命令提权。若宿主机上没有 `--passwordfile` 支持，可临时使用 `--password`，但不要写入脚本或历史记录。
+`wincmd`/`winpsh`/`winpsex` 都无法通过 `guestcontrol` 自身提权。但若 Guest 安装了 ConEmu，可用它的 `-new_console:a` 启动高完整性会话；这是在 Guest 内提权，不是 VirtualBox 的提权能力。若宿主机上没有 `--passwordfile` 支持，可临时使用 `--password`，但不要写入脚本或历史记录。
+
+### ConEmu 提权（Windows Guest）
+
+WinServer2019 的 ConEmu 位于：
+
+```text
+C:\App\ConEmuPack.230724\ConEmu64.exe
+```
+
+用 `-new_console:a` 可以启动管理员会话，适合 WACK、导入证书、`Add-AppxPackage` 等一次性管理操作。先把命令写成 helper `.bat`，避免 ConEmu 与 `guestcontrol` 的二次转义。
+
+`C:\Temp\launch-groups.bat`：
+
+```bat
+@echo off
+del C:\Temp\groups.txt 2>NUL
+start "" "C:\App\ConEmuPack.230724\ConEmu64.exe" -run cmd.exe /c C:\Temp\groups-helper.bat -new_console:a
+```
+
+`C:\Temp\groups-helper.bat`：
+
+```bat
+@echo off
+whoami /groups > C:\Temp\groups.txt
+```
+
+从宿主机执行时，外层加 `timeout`，不要无限等待 ConEmu 子进程：
+
+```bash
+VBoxManage guestcontrol WinServer2019 copyto --username vboxuser --passwordfile "$HOME/.vbox-win.pass" /tmp/groups.bat 'C:\Temp\groups-helper.bat'
+timeout 20s VBoxManage guestcontrol WinServer2019 run --exe 'C:\Windows\System32\cmd.exe' \
+  --username vboxuser --passwordfile "$HOME/.vbox-win.pass" \
+  --wait-stdout --wait-stderr -- /c 'C:\Temp\launch-groups.bat'
+```
+
+检查结果：
+
+```bat
+type C:\Temp\groups.txt | findstr /i "Mandatory Label"
+```
+
+应看到：
+
+```text
+Mandatory Label\High Mandatory Level Label S-1-16-12288
+```
+
+注意事项：
+
+- `-new_console:a` 要放在命令末尾；顺序错误时可能不触发提权。
+- 复杂命令必须写进 `.bat`；不要把引号、花括号、`&` 直接塞进 `/c`。
+- ConEmu 启动的是独立窗口/进程，`guestcontrol` 的返回码不代表命令成功；以结果文件或日志为准。
+- `guestcontrol` 可能在 ConEmu 子进程未结束时继续等待，外层用 `timeout` 或轮询结果文件。
+- 提权会话只用于测试；不要长期运行，不要在里面存放凭据。
+- 该办法依赖 Guest 已安装 ConEmu 并允许 `-new_console:a`；不是所有 Windows VM 都具备。
+
+2026-12-02 实测：通过该方式启动的 `whoami /groups` 为 High；未提权的 `guestcontrol` 直接启动 WACK 的 `appcert.exe` 会报 `VERR_PROC_ELEVATION_REQUIRED`，而通过 ConEmu 提权后可以执行 `C:\Program Files (x86)\Windows Kits\10\App Certification Kit\appcert.exe`。
+
+WACK 预检示例：
+
+```bat
+"C:\Program Files (x86)\Windows Kits\10\App Certification Kit\appcert.exe" test ^
+  -appxpackagepath C:\Temp\PDFBlur.msix ^
+  -reportoutputpath C:\Temp\wack\PDFBlur.xml
+```
 
 注意：通过 `guestcontrol ... /c "<command>"` 传含引号、花括号或 `&` 的复杂命令时，容易发生二次转义，导致参数被截断。复杂命令建议写成 `.bat` 文件上传到 `C:\Temp` 后执行，例如：
 
