@@ -2,6 +2,17 @@
 
 > Back to index: [README_en.md](README_en.md) | 中文：[CHANGELOG.md](CHANGELOG.md)
 
+## 2026-12-03
+
+### spec.rust.md: API Design Rules (1.4.0 → 1.5.0)
+
+The material comes from the external article "Rust API Design in Practice: Building a Library People Love to Use" and is rewritten into decidable clauses to match this repository's style rather than copied verbatim.
+
+- New "API Design (Public Contract)" section: the guiding principle is pushing constraints earlier; subsections cover explicit errors (return `Result` with `thiserror` enums that carry context; libraries never use `String`/`Box<dyn Error>` as the error type, and `anyhow` stays in the application layer), permissive inputs and borrowed returns (`Into`/`AsRef`, `&str` over `&String`, return borrows instead of `String`), trait extension points (`dyn` versus generics, trait granularity, `'static` bounds), Builder and Default (`mut self` chaining, `build()` returning `Result`, no Builder for a few required parameters, safe common defaults), invariants and field visibility, plus a six-row anti-pattern table
+- "Error Handling" is aligned: `unwrap`/`expect` stay banned, `panic!` is limited to documented precondition violations and must be described under `# Panics`; `thiserror` and `anyhow` are split between libraries and application code
+- "Doc Comments" gains the doctest contract: examples on public items are tests, `no_run` for IO/concurrency/random examples, and `# Errors`/`# Panics`/`# Safety` sections describing behaviour boundaries
+- Version 1.4.0 → 1.5.0, last updated 2026-12-03
+
 ## 2026-11-27
 
 ### code-review: Java/Maven Dependency Version Rules

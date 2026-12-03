@@ -2,6 +2,17 @@
 
 > 返回目录：[README.md](README.md) | English：[CHANGELOG_en.md](CHANGELOG_en.md)
 
+## 2026-12-03
+
+### spec.rust.md 新增 API 设计规范（1.4.0 → 1.5.0）
+
+素材来自外部文章《Rust API 设计实战：写一个让人爱不释手的库》，按本仓库“可判定条款”的口径重写，不直接搬运原文。
+
+- 新增「API 设计（对外契约）」：总原则为约束前移；下分错误显式（对外用 `Result` + `thiserror` 枚举并携带现场信息，库不以 `String`/`Box<dyn Error>` 作错误类型，`anyhow` 限应用层）、输入放宽与返回借用（`Into`/`AsRef`、`&str` 优于 `&String`、能借用就不返回 `String`）、trait 扩展点（`dyn` 与泛型的取舍、trait 粒度、`'static` 约束）、Builder 与 Default（`mut self` 链式、`build()` 返回 `Result`、参数少时不引入 Builder、默认值取安全常用值）、不变量与字段可见性，附 6 条反模式速查表
+- 「错误处理」对齐新口径：`unwrap`/`expect` 仍然禁止，`panic!` 仅限违反已文档化前置条件且需在 `# Panics` 注明；`thiserror` 与 `anyhow` 按库/应用层分工
+- 「文档注释」补充 doctest 契约：公开项示例即测试、`no_run` 用于 IO/并发/随机示例、`# Errors`/`# Panics`/`# Safety` 小节描述行为边界
+- 版本 1.4.0 → 1.5.0，最后更新 2026-12-03
+
 ## 2026-11-27
 
 ### code-review 新增 Java/Maven 依赖版本规则

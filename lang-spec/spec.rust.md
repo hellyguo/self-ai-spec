@@ -58,10 +58,10 @@ fn process_data(data: String) -> usize {
 
 ## 错误处理
 
-- 禁止 `unwrap()` 、`panic()` 和 `expect()` 在生产代码中使用
+- 禁止 `unwrap()` 与 `expect()`；`panic!()` 仅限调用方违反已文档化前置条件的场景，并在 `# Panics` 写明条件（见「API 设计」）
 - 使用 `Result<T, E>` 处理可恢复错误
 - 使用 `?` 运算符传播错误
-- 使用 `thiserror` 或 `anyhow` 库简化错误定义
+- 用 `thiserror` 定义库对外错误，`anyhow` 用于应用层与二进制；同一对外 API 不要混用两者
 - 使用 `Option<T>` 表示可能为空的值
 
 ```rust
@@ -119,11 +119,59 @@ let counter = Arc::new(Mutex::new(0));
 let data = Arc::new(RwLock::new(vec![]));
 ```
 
+## API 设计（对外契约）
+
+**总原则：约束前移**——能用类型表达的不留到运行时，能在构造时校验的不等到第一次调用。库是否好用先看签名：参数怎么传、失败怎么表达、扩展点在哪里，都应能从类型上读出来。
+
+### 错误显式
+
+- 对外 API 用 `Result<T, E>` 表达可恢复失败，不用 `Option` 掩盖失败原因，也不让调用方承担 `unwrap()` 的 panic。
+- 错误类型优先用 `thiserror` 枚举并携带现场信息（如 `NotFound(key)`、`Full { capacity }`），便于调用方 `match` 精确分支；库对外不以 `String`、`Box<dyn Error>` 作错误类型，`anyhow` 限应用层与二进制。
+- 生产代码仍禁止 `unwrap()`/`expect()`；对外 API 不得因输入数据 panic。仅当调用方违反已文档化的前置条件（编程错误）时才可显式 panic，并在 `# Panics` 写明条件。
+
+### 输入放宽、返回借用
+
+- 只读参数用 `&str`/`&[T]`；需要所有权时用 `Into<String>` 或 `AsRef<str>` 放宽，避免逼调用方 `to_string()`。
+- 参数不要写成 `&String`：它会卡住调用方类型，`&str` 能接收字符串字面量与 `String` 切片。
+- 数据本就在 `self` 里就返回借用（如 `Result<&str, E>`），生命周期绑 `&self`；只有新建数据才返回拥有所有权的值，是否 `clone` 交给调用方决定。
+
+### trait 扩展点
+
+- 依赖抽象而非具体类型：对外提供 trait，构造时注入 `Box<dyn Trait>` 支持运行时选择后端；性能敏感且后端固定时改用泛型 `T: Trait` 走静态分发，并接受单态化带来的产物体积。
+- trait 粒度要小，只放一组内聚操作；把序列化、淘汰策略塞进同一 trait 会让实现与 mock 都变重。
+- `Box<dyn Trait>` 默认要求 `'static`；后端需要借用外部数据时显式标注生命周期，或改用泛型。
+
+### Builder 与 Default
+
+- 可选配置达到三项以上时用 Builder，每个配置有名字、未设置的取默认值，避免 `new(a, b, c, d)` 的位置参数。
+- Builder 方法用 `mut self` 消费并返回 `Self` 以支持链式调用；`build()` 需要校验必填项或非法组合时返回 `Result`，把错误留在构造阶段。
+- 只有两三个必填参数时直接用 `new`，不引入 Builder。
+- 默认值取安全且常用的那个，不用 `0` 或空字符串凑数；局部覆盖用 `..Default::default()`。
+
+### 不变量与字段可见性
+
+- 承载不变量的字段保持私有，只经构造器或校验后的方法写入；不暴露能绕过校验的可变访问。
+- 非法组合在构造期拒绝并返回 `Result`，不要让对象停在“合法但无用”的中间态。
+
+### 反模式速查
+
+| 反模式 | 问题 | 正确做法 |
+| :--- | :--- | :--- |
+| 库函数内 `unwrap()`/`panic!()` | 可恢复错误直接崩溃 | 返回 `Result` |
+| 参数与返回值全用 `String` | 逼调用方反复 `to_string`/`clone` | 输入 `Into`/`AsRef`，返回借用 |
+| `new(a, b, c, d, e)` | 位置参数记不住 | Builder + `Default` |
+| 逻辑写死在结构体里 | 无法替换、无法 mock | 抽象成 trait 注入 |
+| 有不变量仍公开可变字段 | 调用方可绕过校验 | 字段私有 + 校验构造器 |
+| 错误类型用 `String`/`Box<dyn Error>` | 精确分支只能 `downcast` | `thiserror` 枚举 |
+
 ## 文档注释
 
 - 使用 `///` 编写文档注释
 - 使用 `//!` 编写模块级文档
 - 包含示例代码、参数说明、panic 条件、错误条件
+- 公开项必须给可运行示例：`cargo test` 会把示例当 doctest 编译运行，接口改了而示例未改会直接失败，文档由此不会与实现脱节
+- 涉及 IO、并发、随机性的示例标注 `no_run`，只编译不运行
+- 用 `# Errors`、`# Panics`、`# Safety` 小节写明行为边界，`cargo doc` 会将其渲染为固定区块
 
 ```rust
 /// 计算两数之和.
@@ -197,8 +245,8 @@ let sum: i32 = (1..=100).sum();
 ## 签名
 
 ---
-**Rust编码规范版本**：1.4.0  
-**最后更新**：2026-10-23  
+**Rust编码规范版本**：1.5.0  
+**最后更新**：2026-12-03  
 **规则文件**：${AI_SPEC_ROOT}/lang-spec/spec.rust.md  
 **审查规则**：${AI_SPEC_ROOT}/lang-spec/review.rust.md  
 **关联通用规则**：${AI_SPEC_ROOT}/skills/code-review/SKILL.md  
