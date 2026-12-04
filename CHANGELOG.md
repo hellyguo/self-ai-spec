@@ -4,6 +4,12 @@
 
 ## 2026-12-04
 
+### code-review 安全规则新增调试后门与动态执行面（P0）
+
+- `skills/code-review/SKILL.md` 的安全规则新增三条：调试口子进入发布产物（`--self-test`/`--exec`/隐藏菜单，须编译期剔除，否则 P0）、外部可控的动态执行面（测试连接/导入/预览接口、表达式与脚本引擎、反序列化，无白名单即视为可 RCE，P0）、异常与日志回显用户输入（按能否带出敏感数据定 P0/P1）
+- 新增 `templates/intrusion-review.md`：按入口面、执行面、横向面、凭据面、数据面、监测面六个面走查，每面给出判据与分级，附检测信号、修复优先级与脱敏红线
+- 走查模板只保留审查判据，不含组织与系统标识、地址、账号、库表名与可复用载荷
+
 ### 新增 gui-auto-test 技能
 
 - 汇总四类 GUI 测试通道：adb + Android 模拟器、Chromium/Edge headless、Xvfb + xdotool + 截图、VirtualBox（引用 `vbox-test-env`，不重复机器清单与密码约定）

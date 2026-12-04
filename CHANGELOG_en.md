@@ -4,6 +4,12 @@
 
 ## 2026-12-04
 
+### code-review: Debug Backdoors and Dynamic Execution Surfaces (P0)
+
+- The security rules in `skills/code-review/SKILL.md` gain three bullets: debug hooks reaching release artifacts (`--self-test`, `--exec`, hidden menus; they must be removed at compile time or reported as P0), externally reachable dynamic execution surfaces (test-connection, import and preview endpoints, expression and scripting engines, deserialization; no whitelist means RCE-capable, P0), and user input echoed through exceptions or logs (graded P0/P1 by whether sensitive data can leak)
+- New `templates/intrusion-review.md`: a walkthrough across entry, execution, lateral movement, credentials, data and monitoring surfaces, each with criteria and grading, plus detection signals, remediation priority and a sanitization red line
+- The template keeps review criteria only, with no organizational or system identifiers, addresses, accounts, table names or reusable payloads
+
 ### New gui-auto-test Skill
 
 - Consolidates four GUI testing channels: adb with Android emulators, Chromium/Edge headless, Xvfb + xdotool + screenshots, and VirtualBox (deferring machine lists and password conventions to `vbox-test-env`)
