@@ -17,6 +17,8 @@ description: "基于 git 提交记录同步仓库文档：README、CHANGELOG、M
 | 变更记录 | `CHANGELOG.md` | `CHANGELOG_en.md` |
 | 使用手册 | `MANUAL.md` | `MANUAL_en.md` |
 
+仓库若随包分发 Agent skills（如 `skills/*/SKILL.md`），这些 skill 也是对外文档的一部分，必须纳入同步范围：它们描述的工具参数、默认值、排序/检索行为与操作流程，最容易随版本过期。
+
 ## 互链规则
 
 1. `README.md` 与 `README_en.md` 互链。
@@ -32,8 +34,9 @@ description: "基于 git 提交记录同步仓库文档：README、CHANGELOG、M
    - 中文版为主体，英文版与中文版语义一致。
    - 版本号、日期、变更条目保持双语一致。
 4. 补齐互链。
-5. 联动 `merge-agents-md` 同步 `AGENTS.md`，见下节。
-6. 输出变更清单，包含新增、修改、重命名与 `AGENTS.md` 合并结果。
+5. 同步仓库内 Agent skills：盘点 `skills/*/SKILL.md`（以及项目约定的等价目录），对照本次变更涉及的 CLI/MCP/API 参数、默认阈值、行为与流程逐项核对；有仓库专属 skill 清单时按清单执行。
+6. 联动 `merge-agents-md` 同步 `AGENTS.md`，见下节。
+7. 输出变更清单，包含新增、修改、重命名、skill 修改点与 `AGENTS.md` 合并结果。
 
 ## 联动 AGENTS.md
 
@@ -62,5 +65,6 @@ description: "基于 git 提交记录同步仓库文档：README、CHANGELOG、M
 - [ ] 互链完整且指向正确语言
 - [ ] README 已引用 CHANGELOG 与 MANUAL
 - [ ] 变更条目与 git 提交记录对应
+- [ ] 仓库内 Agent skills（`skills/*/SKILL.md`）已与本次变更对齐，并在清单中单列；无此类目录时已注明跳过
 - [ ] 已按 `merge-agents-md` 校验或合并 `AGENTS.md`；跳过时已记录原因
 - [ ] 已输出变更清单
