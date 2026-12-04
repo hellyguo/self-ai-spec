@@ -4,6 +4,12 @@
 
 ## 2026-12-04
 
+### code-review: Trust-Boundary Principle (Core)
+
+- The general review rules in `skills/code-review/SKILL.md` open with a core principle: the backend never trusts front-end input. Front-end validation, hiding, masking and rate limiting are UX measures, not security or stability guarantees; every inbound parameter is assumed possibly missing, out of range, forged, or sent by a non-UI caller such as a script, crawler, AI agent or self-service data extraction job
+- Three corollaries follow: parameter contracts, permissions and switches, and resource caps are all enforced by the server; the "hiding is not disabling" and "server-side parameter validation" rules are called out as instances of this principle
+- The executor's general-framework order now starts with the trust boundary before security; the stability section in `templates/endpoint-bounds.md` is marked as this principle applied at the entry layer
+
 ### code-review: Debug Backdoors and Dynamic Execution Surfaces (P0)
 
 - The security rules in `skills/code-review/SKILL.md` now put RCE (remote code execution) first: a harm narrative (host execution, credential spread, internal lateral movement, persistence, data exfiltration, hard forensics) plus four RCE surfaces — command execution, expression/script/template injection, deserialization and dynamic loading, connection-string and driver injection — all graded P0, with "we don't use that component", "internal only" and "behind a gateway" explicitly ruled out as downgrade reasons
