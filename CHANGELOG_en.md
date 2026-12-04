@@ -6,8 +6,10 @@
 
 ### code-review: Debug Backdoors and Dynamic Execution Surfaces (P0)
 
-- The security rules in `skills/code-review/SKILL.md` gain three bullets: debug hooks reaching release artifacts (`--self-test`, `--exec`, hidden menus; they must be removed at compile time or reported as P0), externally reachable dynamic execution surfaces (test-connection, import and preview endpoints, expression and scripting engines, deserialization; no whitelist means RCE-capable, P0), and user input echoed through exceptions or logs (graded P0/P1 by whether sensitive data can leak)
-- New `templates/intrusion-review.md`: a walkthrough across entry, execution, lateral movement, credentials, data and monitoring surfaces, each with criteria and grading, plus detection signals, remediation priority and a sanitization red line
+- The security rules in `skills/code-review/SKILL.md` now put RCE (remote code execution) first: a harm narrative (host execution, credential spread, internal lateral movement, persistence, data exfiltration, hard forensics) plus four RCE surfaces — command execution, expression/script/template injection, deserialization and dynamic loading, connection-string and driver injection — all graded P0, with "we don't use that component", "internal only" and "behind a gateway" explicitly ruled out as downgrade reasons
+- Grading principle 4 is added: RCE is always P0 and outranks other P0 findings
+- Two non-RCE rules remain: debug hooks reaching release artifacts (backdoor, P0) and exception/log echo graded P0/P1 by sensitive-data leakage
+- New `templates/intrusion-review.md`: a walkthrough across entry, execution, lateral movement, credentials, data and monitoring surfaces with per-surface criteria, opening with a "why RCE comes first" harm chain, plus detection signals, remediation priority and a sanitization red line
 - The template keeps review criteria only, with no organizational or system identifiers, addresses, accounts, table names or reusable payloads
 
 ### New gui-auto-test Skill
