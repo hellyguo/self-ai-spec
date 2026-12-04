@@ -125,6 +125,7 @@ self-ai-spec/
 | `sql-extract` | SQL extraction: extract embedded SQL from C++/Java/XML sources and identify SQL concatenation points |
 | `memrec` | AI memory persistence: cross-session memory storage and retrieval, project isolation, hybrid retrieval (KNN+BM25) |
 | `semble-search` | Code search sub-agent: find implementations by intent, understand code, discover related code (semantic search) |
+| `gui-auto-test` | GUI automated testing: adb with Android emulators, Chromium/Edge headless for the web, Xvfb + xdotool for Linux desktop GUI, and VirtualBox for Windows/macOS, all following a start → screenshot → interact → assert → collect-evidence loop |
 | `vbox-test-env` | VirtualBox test environment: three Debian VMs with mutual trust and sudo for cluster/distributed testing, plus a Windows Server 2019 build VM (VS2022 + Rust) for MSVC compilation |
 | `sync-repo-docs` | Repository document synchronization: sync README/CHANGELOG/MANUAL based on git commits, standardize bilingual naming and cross-links, and chain into `merge-agents-md` to synchronize AGENTS.md |
 
