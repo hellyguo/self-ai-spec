@@ -4,6 +4,11 @@
 
 ## 2026-12-04
 
+### Interaction Rule: Read Global Design Preferences Before Designing
+
+- Both `rules/interaction.rules.md` and the inline list in `AGENTS.md` gain a rule: before design, planning or option selection, search memrec for the user's global design preferences (`scope=global`, `memory_type=preference`) and align the output with them; any conflict must be stated with the trade-off, never silently ignored
+- Supporting change: that preference is stored in memrec as `preference` with `is_global`, starting with "the backend never trusts front-end input"
+
 ### code-review: Trust-Boundary Principle (Core)
 
 - The general review rules in `skills/code-review/SKILL.md` open with a core principle: the backend never trusts front-end input. Front-end validation, hiding, masking and rate limiting are UX measures, not security or stability guarantees; every inbound parameter is assumed possibly missing, out of range, forged, or sent by a non-UI caller such as a script, crawler, AI agent or self-service data extraction job
