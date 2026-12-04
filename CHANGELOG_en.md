@@ -9,6 +9,7 @@
 - Consolidates four GUI testing channels: adb with Android emulators, Chromium/Edge headless, Xvfb + xdotool + screenshots, and VirtualBox (deferring machine lists and password conventions to `vbox-test-env`)
 - Standardizes them on a start → wait-ready → screenshot → interact → screenshot → assert → collect-evidence loop, asserting on structured signals (UI tree, DOM, window list, logs) with screenshots as supporting evidence; includes an evidence/failure table and six anti-patterns
 - Every command was verified on this machine: adb 34.0.5, AVD `Medium_Phone_API_36.1`, Chromium 156, Edge 144, Xvfb/xdotool/import/scrot/ffmpeg, VBoxManage 7.2.22; it also records that `controlvm screenshotpng` can fail with `NS_ERROR_FAILURE` on headless VMs without VRDE
+- New "Security Constraints for Test Hooks" section: automation hooks such as `--self-test`, `--exec` and hidden menus must exist only in debug builds and be removed at compile time, with per-language gating (`#[cfg(debug_assertions)]`, `#ifdef DEBUG`, a `src/debug` source set, `import.meta.env.DEV`); it forbids passing arbitrary commands through, forbids bypassing authorization, and requires verifying release artifacts with `strings`/`nm`/unpacking; the anti-pattern list and done criteria are updated accordingly
 - Skill tables in `AGENTS.md`, `README.md`, and `README_en.md` gain the new entry under Engineering and Memory
 
 ## 2026-12-03

@@ -9,6 +9,7 @@
 - 汇总四类 GUI 测试通道：adb + Android 模拟器、Chromium/Edge headless、Xvfb + xdotool + 截图、VirtualBox（引用 `vbox-test-env`，不重复机器清单与密码约定）
 - 统一为“启动→等就绪→截图→交互→再截图→断言→留证”闭环，明确断言优先结构化信号（UI 树、DOM、窗口、日志），截图仅作佐证；附证据与失败判据表、六条反模式
 - 全部命令在本机实测：adb 34.0.5、AVD `Medium_Phone_API_36.1`、Chromium 156、Edge 144、Xvfb/xdotool/import/scrot/ffmpeg、VBoxManage 7.2.22；并记录 `controlvm screenshotpng` 在 headless + VRDE 关闭时可能报 `NS_ERROR_FAILURE` 的边界
+- 新增「测试口子的安全约束」：`--self-test`、`--exec`、隐藏菜单等自动化口子必须在调试构建中提供并**编译期剔除**，按语言给出门控方式（`#[cfg(debug_assertions)]`/`#ifdef DEBUG`/`src/debug` source set/`import.meta.env.DEV`），并规定禁止透传任意命令、不得绕过鉴权、交付前用 `strings`/`nm`/解包校验 release 产物无残留；反模式与完成标准同步补充
 - `AGENTS.md`、`README.md`、`README_en.md` 的「工程与记忆」表新增该技能
 
 ## 2026-12-03

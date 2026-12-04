@@ -122,7 +122,7 @@ VBoxManage controlvm <vm> poweroff
 - `screenshotpng` 是 VM 级截图，不依赖 guest 内截图工具；实测 headless 且 VRDE 关闭时可能返回 `NS_ERROR_FAILURE`，此时改用 guest 内 PowerShell 截屏或临时开启 VRDE。
 - 在 guest 内启动被测程序用 `guestcontrol run --exe`（见 `vbox-test-env` 的 `wincmd`/`winpsh`）。
 - 日志与截图由 guest 主动 `scp` 回宿主机 `10.0.2.2`，免密已配置。
-- 宿主机无法可靠注入鼠标键盘：优先让被测程序提供自动化开关（`--self-test`、脚本接口、命令行参数），其次在 guest 内用 PowerShell `SendKeys` 或 AutoHotkey。
+- 宿主机无法可靠注入鼠标键盘：优先让被测程序提供自动化开关（`--self-test`、脚本接口、命令行参数），其次在 guest 内用 PowerShell `SendKeys` 或 AutoHotkey。任何此类开关都必须按下一节的门控要求处理。
 - 需要管理员权限的一次性操作（WACK、装证书）走 `vbox-test-env` 的 ConEmu 提权流程。
 
 ## 证据与失败判据
@@ -134,6 +134,27 @@ VBoxManage controlvm <vm> poweroff
 | 交互 | 操作前后截图 + 日志 | 目标元素未出现或状态未变化 |
 | 收尾 | 退出码 + 日志末尾 | 非零退出，或日志含 panic/exception |
 
+## 测试口子的安全约束
+
+为自动化加的 `--self-test`、`--exec`、隐藏菜单、脚本接口等口子，只允许存在于调试构建，且必须**编译期剔除**，不能靠运行期判断，否则正式版本一旦被参数命中就是后门。
+
+| 语言/平台 | 门控方式 |
+| :--- | :--- |
+| Rust | `#[cfg(debug_assertions)]` 或私有 feature（如 `dev-hooks`），release 构建不启用 |
+| C/C++ | `#ifdef DEBUG` 或构建系统宏，Release 配置不定义 |
+| Java/Kotlin | 口子放在独立调试源码集；`BuildConfig.DEBUG` 只用于日志，不能作为口子的开关 |
+| Android | 口子放 `src/debug` source set，不放 `src/main` |
+| Web/Electron | `import.meta.env.DEV` 或 `NODE_ENV`，并确认打包工具能摇树移除 |
+| Shell/Python | 用独立调试入口（如 `tool-dev`），不给正式命令加隐藏参数 |
+
+硬性要求：
+
+1. 编译期剔除优先于运行期开关：正式产物的二进制或安装包内不应出现该参数名与代码路径。
+2. 口子只暴露固定动作集合，禁止透传任意 shell 命令（`--exec "<任意命令>"` 属于后门）。
+3. 口子不得绕过鉴权、权限与审计；调试构建也不要使用生产凭据与生产数据。
+4. 交付前校验：对 release 产物运行该参数应返回未知选项；用 `strings`、`nm`、`jar tf` 或解包检查关键标识不存在；CI 增加一条“发布产物不含调试口子”的断言。
+5. 在发布检查单中列出全部测试口子及其门控方式，供后续改动核对。
+
 ## 反模式
 
 1. 只断言退出码：GUI 程序常见“启动成功但白屏”。
@@ -142,6 +163,7 @@ VBoxManage controlvm <vm> poweroff
 4. 全量像素比对作为唯一断言，版本升级即红。
 5. 复用真实浏览器 profile、真实账号或生产数据。
 6. 把密码写进脚本或 shell 历史（虚拟机走密码文件并限权）。
+7. 把 `--self-test` 之类调试口子留在正式构建里，或只靠运行期开关隐藏。
 
 ## 完成标准
 
@@ -149,3 +171,4 @@ VBoxManage controlvm <vm> poweroff
 2. 失败时给出截图路径、关键日志行与触发命令，可直接复现。
 3. 交互坐标来自 UI 树或 DOM，不是手写常量。
 4. 回归场景有基线截图或结构化快照，且说明比对方式与容差。
+5. 已确认 release 产物中不存在测试口子（参数返回未知选项，`strings`/`nm`/解包检查无残留），且口子清单已写入发布检查单。
