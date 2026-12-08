@@ -10,6 +10,7 @@
 - `skills/code-review/SKILL.md` gains a "Date and Time Rules (Java/Rust/JS/TS)" section: no integer date arithmetic (P0), month navigation without a day component, offsets via library methods, format tokens per library, parse-format round-trip validation, and mandatory boundary-date tests; the AI-generated-code checklist also gains "date/time treated as integer arithmetic"
 - New `templates/date-time-review.md`: a criteria table for seven problem families, concrete patterns and fixes for Java, Rust, JS and TS, boundary test cases and anti-patterns; grading follows business impact (wrong billing period, validity date or reporting month is P0, display-only shifts are P1)
 - Token differences are called out per library: Java `SimpleDateFormat` uses `yyyy` while `java.time` uses `uuuu`; Rust uses `%Y` (week-based year is `%G`); dayjs `YYYY` is the calendar year and `GGGG` the week-based year; date-fns is the opposite
+- Time validation is added: `09:59:59`, `10:00:00` and `23:59:59` are valid, while `24:00:00`, `25:00:00`, minute or second `60`, unpadded `0:0:0`, trailing spaces and full-width colons are invalid; entries must reject them with a strict regex, avoid lenient parsing (`ResolverStyle.STRICT`, `from_hms_opt` `None` branch, no `Date` parsing of time strings) and still round-trip validate
 
 ## 2026-12-04
 

@@ -162,7 +162,8 @@ RCE 危害的递进关系与逐面判据见 [templates/intrusion-review.md](temp
 - **偏移用库方法**：日期偏移用 `plusMonths`/`plusDays`、`checked_add*`；禁止 `Calendar.set(MONTH, ...)` 与手工拆 `YEAR/MONTH/DAY` 再拼回。
 - **格式化符号按库区分**：Java `SimpleDateFormat` 用 `yyyy`、`java.time` 用 `uuuu`；Rust 用 `%Y`（ISO 周历年是 `%G`）；dayjs `YYYY` 是日历年、`GGGG` 是周历年；date-fns 相反，`yyyy` 才是日历年。
 - **解析后回环校验**：格式化再解析比较是否相等，不相等说明非法输入被规范化过。
-- **边界日期必测**：月末、闰日（2 月 29 日）、跨年周要固定用例，且固定“当前时间”，不允许只测运行当天。
+- **时间取值与格式显式校验**：只接受 `00–23 : 00–59 : 00–59` 且形如 `HH:mm:ss`；`24:00:00`、`25:00:00`、分秒 `60`、未补零的 `0:0:0` 一律非法，入口用严格正则拦截，并禁用宽松解析（Java `ResolverStyle.STRICT`、Rust `from_hms_opt` 的 `None` 分支、JS 不用 `Date` 解析时间串）。
+- **边界日期必测**：月末、闰日（2 月 29 日）、跨年周要固定用例，且固定“当前时间”，不允许只测运行当天；时间侧覆盖 `09:59:59`→`10:00:00`、`23:59:59`、以及 `24:00:00` 等非法值。
 
 详见 [templates/date-time-review.md](templates/date-time-review.md)：各语言的具体修复方式、分级口径与反模式。
 
