@@ -2,6 +2,15 @@
 
 > Back to index: [README_en.md](README_en.md) | 中文：[CHANGELOG.md](CHANGELOG.md)
 
+## 2026-12-08
+
+### code-review: Date and Time Review Rules (Java/Rust/JS/TS)
+
+- Material comes from a date-defect retrospective: dates treated as integers, only the month changed while the day was carried over, a leap day offset by years, and `YYYY` mixed with `yyyy`; these only surface at month end, on leap days and around ISO week-year boundaries, so mid-month testing never reproduces them
+- `skills/code-review/SKILL.md` gains a "Date and Time Rules (Java/Rust/JS/TS)" section: no integer date arithmetic (P0), month navigation without a day component, offsets via library methods, format tokens per library, parse-format round-trip validation, and mandatory boundary-date tests; the AI-generated-code checklist also gains "date/time treated as integer arithmetic"
+- New `templates/date-time-review.md`: a criteria table for seven problem families, concrete patterns and fixes for Java, Rust, JS and TS, boundary test cases and anti-patterns; grading follows business impact (wrong billing period, validity date or reporting month is P0, display-only shifts are P1)
+- Token differences are called out per library: Java `SimpleDateFormat` uses `yyyy` while `java.time` uses `uuuu`; Rust uses `%Y` (week-based year is `%G`); dayjs `YYYY` is the calendar year and `GGGG` the week-based year; date-fns is the opposite
+
 ## 2026-12-04
 
 ### Interaction Rule: Read Global Design Preferences Before Designing

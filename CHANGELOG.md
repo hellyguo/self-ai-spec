@@ -2,6 +2,15 @@
 
 > 返回目录：[README.md](README.md) | English：[CHANGELOG_en.md](CHANGELOG_en.md)
 
+## 2026-12-08
+
+### code-review 新增日期与时间审查规则（Java/Rust/JS/TS）
+
+- 素材来自一次日期缺陷复盘：日期被当整数运算、只改月份而沿用日号、闰日直接加年、`YYYY` 与 `yyyy` 混用，这些错误都只在月末、闰日、跨年周触发，月中测试无法复现
+- `skills/code-review/SKILL.md` 新增「日期与时间规则（Java/Rust/JS/TS）」：禁止整数化日期（P0）、月份导航不带日号、偏移用库方法、格式化符号按库区分、解析后回环校验、边界日期必测；AI 生成代码的关键检查点补「日期时间被当作整数运算」
+- 新增 `templates/date-time-review.md`：七类问题族的判据表、Java/Rust/JS/TS 各自的具体写法与修复方式、测试边界用例与反模式；分级按业务影响（账期/有效期/统计月份算错按 P0，仅展示错位按 P1）
+- 格式化符号的库差异单独列出：Java `SimpleDateFormat` 用 `yyyy`、`java.time` 用 `uuuu`；Rust `%Y`（周历年 `%G`）；dayjs `YYYY` 是日历年、`GGGG` 是周历年；date-fns 相反
+
 ## 2026-12-04
 
 ### 交互规则新增：设计前先读个人全局设计偏好
