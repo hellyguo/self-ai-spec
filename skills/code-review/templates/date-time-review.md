@@ -42,6 +42,8 @@
 4. 存储与比较用时间类型（`LocalTime`/`NaiveTime`/`PlainTime`），不要用字符串字典序比较代替；跨午夜区间用半开区间 `[start, end)` 并单独处理。
 5. 12 小时制必须显式带 AM/PM 与 locale，禁止把 `12:00:00` 当作“中午”还是“午夜”靠上下文猜。
 
+SQL 层的时间条件（参数类型绑定、半开区间、避免索引退化）见 `templates/database-review.md` 的「时间与日期条件审查」。
+
 ## Java
 
 1. 月份导航不使用带“日”的类型：用 `YearMonth`，`YearMonth.from(d).plusMonths(-1)`，从根上消除 2 月 30 日。

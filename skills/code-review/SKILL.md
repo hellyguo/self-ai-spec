@@ -165,7 +165,7 @@ RCE 危害的递进关系与逐面判据见 [templates/intrusion-review.md](temp
 - **时间取值与格式显式校验**：只接受 `00–23 : 00–59 : 00–59` 且形如 `HH:mm:ss`；`24:00:00`、`25:00:00`、分秒 `60`、未补零的 `0:0:0` 一律非法，入口用严格正则拦截，并禁用宽松解析（Java `ResolverStyle.STRICT`、Rust `from_hms_opt` 的 `None` 分支、JS 不用 `Date` 解析时间串）。
 - **边界日期必测**：月末、闰日（2 月 29 日）、跨年周要固定用例，且固定“当前时间”，不允许只测运行当天；时间侧覆盖 `09:59:59`→`10:00:00`、`23:59:59`、以及 `24:00:00` 等非法值。
 
-详见 [templates/date-time-review.md](templates/date-time-review.md)：各语言的具体修复方式、分级口径与反模式。
+详见 [templates/date-time-review.md](templates/date-time-review.md)：各语言的具体修复方式、分级口径与反模式；SQL 层的时间条件见「数据库审查规则」。
 
 ### 并发安全规则
 
@@ -201,7 +201,9 @@ RCE 危害的递进关系与逐面判据见 [templates/intrusion-review.md](temp
 
 **查询必须有界（P0 判定项）**：任何查询要么约束总输出条数（`LIMIT`/`TOP`/分页/流式分批），要么约束查询条件（等值或范围条件且能命中索引），二者至少满足其一；两者都不满足即判 P0，不允许以“表小”“调用少”为由放行。
 
-详见 [templates/database-review.md](templates/database-review.md)：SQL安全性、SQL性能、表结构设计、数据库架构、查询有界性。
+**时间条件用类型与半开区间（正确性）**：SQL 中日期时间条件必须绑定对应类型参数，禁止用未补零字符串或整数编码（`yyyyMMdd`、`HHmmss`）比较；按天/按月区间用 `>= start and < end_exclusive`，不要用 `between ... and 当天` 漏掉边界当天；禁止对索引列做 `date()`/`substr()` 包装后再比较。
+
+详见 [templates/database-review.md](templates/database-review.md)：SQL安全性、SQL模板与动态标识符、SQL性能、查询有界性、时间与日期条件、表结构设计、数据库架构。
 
 ### 依赖版本规则（Java/Maven）
 

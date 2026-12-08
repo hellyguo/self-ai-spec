@@ -11,6 +11,7 @@
 - New `templates/date-time-review.md`: a criteria table for seven problem families, concrete patterns and fixes for Java, Rust, JS and TS, boundary test cases and anti-patterns; grading follows business impact (wrong billing period, validity date or reporting month is P0, display-only shifts are P1)
 - Token differences are called out per library: Java `SimpleDateFormat` uses `yyyy` while `java.time` uses `uuuu`; Rust uses `%Y` (week-based year is `%G`); dayjs `YYYY` is the calendar year and `GGGG` the week-based year; date-fns is the opposite
 - Time validation is added: `09:59:59`, `10:00:00` and `23:59:59` are valid, while `24:00:00`, `25:00:00`, minute or second `60`, unpadded `0:0:0`, trailing spaces and full-width colons are invalid; entries must reject them with a strict regex, avoid lenient parsing (`ResolverStyle.STRICT`, `from_hms_opt` `None` branch, no `Date` parsing of time strings) and still round-trip validate
+- The database review rules gain a "Time and Date Conditions" section: bind real `date`/`time`/`timestamp` parameters, never compare unpadded strings or integer encodings (`yyyyMMdd`, `HHmmss`); use half-open ranges `>= start and < end_exclusive` so `between ... and the same day` does not drop the boundary day; never wrap indexed columns in `date()`/`substr()`; includes a six-pattern consequence table and ties the entry, application and SQL layers together
 
 ## 2026-12-04
 

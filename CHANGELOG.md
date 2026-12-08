@@ -11,6 +11,7 @@
 - 新增 `templates/date-time-review.md`：七类问题族的判据表、Java/Rust/JS/TS 各自的具体写法与修复方式、测试边界用例与反模式；分级按业务影响（账期/有效期/统计月份算错按 P0，仅展示错位按 P1）
 - 格式化符号的库差异单独列出：Java `SimpleDateFormat` 用 `yyyy`、`java.time` 用 `uuuu`；Rust `%Y`（周历年 `%G`）；dayjs `YYYY` 是日历年、`GGGG` 是周历年；date-fns 相反
 - 补充时间校验：`09:59:59`、`10:00:00`、`23:59:59` 合法；`24:00:00`、`25:00:00`、分秒 `60`、未补零的 `0:0:0`、带空格或全角冒号一律非法；要求入口严格正则拦截、禁用宽松解析（`ResolverStyle.STRICT`、`from_hms_opt` 的 `None` 分支、JS 不用 `Date` 解析时间串），并做回环校验
+- 数据库审查规则新增「时间与日期条件审查」：时间条件必须绑定 `date`/`time`/`timestamp` 类型参数，禁止用未补零字符串或整数编码（`yyyyMMdd`、`HHmmss`）比较；区间用半开区间 `>= start and < end_exclusive`，避免 `between ... and 当天` 漏掉边界当天；禁止对索引列做 `date()`/`substr()` 包装；附六类形态与后果表，并与日期时间规则、入口参数校验形成三层配套
 
 ## 2026-12-04
 
