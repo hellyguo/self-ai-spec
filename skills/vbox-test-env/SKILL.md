@@ -132,25 +132,27 @@ chmod 600 "$HOME/.vbox-win.pass"
 以下函数放入私有 shell 配置（不要提交）：
 
 ```bash
-WIN_VM=WinServer2019
-WIN_USER=vboxuser
+WIN19S_VM=WinServer2019
+WIN19S_USER=vboxuser
+WIN10_VM=Win10Eng
+WIN10_USER=vbox
 WIN_PASSFILE=$HOME/.vbox-win.pass
 
 wincmd() {
-    VBoxManage guestcontrol "$WIN_VM" run --exe 'C:\Windows\System32\cmd.exe' \
-        --username "$WIN_USER" --passwordfile "$WIN_PASSFILE" \
+    VBoxManage guestcontrol "$WIN19S_VM" run --exe 'C:\Windows\System32\cmd.exe' \
+        --username "$WIN19S_USER" --passwordfile "$WIN_PASSFILE" \
         --wait-stdout --wait-stderr -- /c "$1"
 }
 
 winpsh() {
-    VBoxManage guestcontrol "$WIN_VM" run --exe 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe' \
-        --username "$WIN_USER" --passwordfile "$WIN_PASSFILE" \
+    VBoxManage guestcontrol "$WIN19S_VM" run --exe 'C:\Windows\System32\WindowsPowerShell\v1.0\powershell.exe' \
+        --username "$WIN19S_USER" --passwordfile "$WIN_PASSFILE" \
         --wait-stdout --wait-stderr -- -Command "$1"
 }
 
 winpsex() {
-    VBoxManage guestcontrol "$WIN_VM" run --exe 'C:\App\SysinternalsSuite\psexec.exe' \
-        --username "$WIN_USER" --passwordfile "$WIN_PASSFILE" \
+    VBoxManage guestcontrol "$WIN19S_VM" run --exe 'C:\App\SysinternalsSuite\psexec.exe' \
+        --username "$WIN19S_USER" --passwordfile "$WIN_PASSFILE" \
         --wait-stdout --wait-stderr -- "$@"
 }
 ```
