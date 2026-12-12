@@ -1,6 +1,6 @@
 ---
 name: gui-auto-test
-description: "GUI 与界面的 AI 自动化测试：用 adb 联动 Android 模拟器、Chromium/Edge headless 测 Web、Xvfb 虚拟桌面跑 Linux 桌面 GUI、VirtualBox 覆盖 Windows/macOS 环境，统一按“启动→截图→交互→断言→留证”闭环执行。适用于界面回归、无人值守 UI 冒烟、多平台截图比对与发布前验收。"
+description: "GUI 与界面的 AI 自动化测试：用 adb 联动 Android 模拟器、Chromium/Edge headless 测 Web、Xvfb 虚拟桌面跑 Linux 桌面 GUI、VirtualBox 覆盖 Windows/macOS 环境，统一按“启动→截图→交互→断言→留证”闭环执行；并提供 MangoHud/XGetImage 的 FPS 采集方法。适用于界面回归、无人值守 UI 冒烟、多平台截图比对、帧率测量与发布前验收。"
 ---
 
 # GUI 自动化测试
@@ -17,6 +17,7 @@ description: "GUI 与界面的 AI 自动化测试：用 adb 联动 Android 模�
 | Web 前端、Electron 渲染层 | Chromium/Edge headless | 浏览器二进制与目标 URL |
 | Linux 桌面 GUI（GTK/Qt/egui/Tauri） | Xvfb + xdotool + 截图 | 可执行文件与 X 工具链 |
 | Windows/macOS GUI | VirtualBox + guestcontrol | 见 `vbox-test-env` |
+| 帧率/FPS 测量（GL/Vulkan/CPU/WebView） | MangoHud、XGetImage、Xvfb | 见“五、帧率采集（FPS）” |
 
 ## 通用原则：界面靠反馈闭环验证
 
@@ -125,6 +126,55 @@ VBoxManage controlvm <vm> poweroff
 - 宿主机无法可靠注入鼠标键盘：优先让被测程序提供自动化开关（`--self-test`、脚本接口、命令行参数），其次在 guest 内用 PowerShell `SendKeys` 或 AutoHotkey。任何此类开关都必须按下一节的门控要求处理。
 - 需要管理员权限的一次性操作（WACK、装证书）走 `vbox-test-env` 的 ConEmu 提权流程。
 
+## 五、帧率采集（FPS）
+
+只把窗口真正提交或显示的新帧数称为 FPS；定时器回调、信号更新是 UPS，不写成 FPS。报告必须标注测量点，同一张表不混排 `render` 与 `update`。
+
+### 方法选择
+
+| 场景 | 方法 |
+| :--- | :--- |
+| GL/Vulkan 应用（游戏、egui/iced/GPUI/Floem） | MangoHud |
+| X11/XWayland 窗口 | XGetImage 像素哈希 |
+| WebView（Tauri/Dioxus） | 前端 `requestAnimationFrame` 计数 + IPC 落盘 |
+| 纯 CPU 渲染 | XGetImage 或应用内 `render` 计数 |
+| 桌面整体合成流畅度 | GNOME 扩展或 sysprof，不是单窗口 FPS |
+
+Wayland 不向第三方暴露其他窗口的 `wl_surface.frame`，不存在通用的“任意窗口 FPS”工具。`xdotool`、`wmctrl` 只定位窗口，`ydotool` 只做输入模拟，都不测帧率。
+
+### MangoHud
+
+```bash
+sudo apt install mangohud
+./scripts/capture-mangohud.sh ./target/release/app 8 app
+```
+
+- 在应用自身 GL/Vulkan 上下文注入，Wayland 原生可用。
+- 汇总 CSV 给出平均 FPS、1% low、0.1% low、97% 分位；报告至少写平均 FPS 与 1% low。
+- 只适用于 GL/Vulkan；日志目录为空说明该应用不适用。
+- 采日志时不要设置 `no_display`。
+
+### XGetImage
+
+```bash
+gcc -O2 -o /tmp/xgetimage-fps scripts/xgetimage-fps.c -lX11
+./scripts/capture-x11-fps.sh ./target/release/app 5 0 0 600 400
+```
+
+- 强制 X11 后端，xdotool 定位窗口，预热 3 秒后轮询像素哈希。
+- EGL、wgpu、WebView 表面可能无法读取；读数明显偏低或恒定时改用 MangoHud 或应用内 `render` 计数。
+- 采样率必须高于目标帧率：120 Hz 至少 200 Hz 采样。
+
+### 测量协议
+
+1. 使用 release 构建，debug 数据不作为 FPS 结论。
+2. 预热 3 秒，丢弃启动与首窗抖动；正式采样 10 秒。
+3. 每轮重复 3 次，报告中位数。
+4. `FPS = 帧数 × 1000 / 帧间隔总和`，不用“帧数 / 墙钟窗口”。
+5. 报告平均 FPS 与 1% low，分位数用线性插值。
+6. 记录显示器刷新率、缩放比例、后端（Wayland/X11/Xvfb）与渲染路径。
+7. 无显示 CI 可用 Xvfb 做功能冒烟；其软件渲染 FPS 不代表真实显示器，不作为 FPS 结论。
+
 ## 证据与失败判据
 
 | 阶段 | 证据 | 失败判据 |
@@ -133,6 +183,7 @@ VBoxManage controlvm <vm> poweroff
 | 首屏 | 截图 + DOM 或 UI 树 | 白屏、空白树、截图全黑 |
 | 交互 | 操作前后截图 + 日志 | 目标元素未出现或状态未变化 |
 | 收尾 | 退出码 + 日志末尾 | 非零退出，或日志含 panic/exception |
+| 帧率 | MangoHud summary、XGetImage 输出、应用内 CSV | 无外部采集佐证、只有 UPS、FPS 超刷新率、未记录环境 |
 
 ## 测试口子的安全约束
 
@@ -164,6 +215,8 @@ VBoxManage controlvm <vm> poweroff
 5. 复用真实浏览器 profile、真实账号或生产数据。
 6. 把密码写进脚本或 shell 历史（虚拟机走密码文件并限权）。
 7. 把 `--self-test` 之类调试口子留在正式构建里，或只靠运行期开关隐藏。
+8. 把 UPS 当 FPS，或用 debug 构建比较 FPS。
+9. 不记录刷新率、缩放比例与渲染后端，导致数字无法复现。
 
 ## 完成标准
 
@@ -172,3 +225,4 @@ VBoxManage controlvm <vm> poweroff
 3. 交互坐标来自 UI 树或 DOM，不是手写常量。
 4. 回归场景有基线截图或结构化快照，且说明比对方式与容差。
 5. 已确认 release 产物中不存在测试口子（参数返回未知选项，`strings`/`nm`/解包检查无残留），且口子清单已写入发布检查单。
+6. 帧率结论有外部采集证据，标明 `render`/`update`，并记录显示器刷新率、缩放与后端。
