@@ -114,7 +114,7 @@ description: "能力说明。适用于触发场景一、触发场景二。"
 | `code-detect-problem` | 项目问题侦测、评分、重构/重建方案 | 仓库 |
 | `code-detect-dup` | 代码重复度检测（Simian + JSCPD） | 仓库 |
 | `code-refactor` | 重构方法论 | 仓库 |
-| `code-part-modification` | 局部代码修改：最小化修改完成功能，确保无蝴蝶效应，支持独立测试验证 | 仓库 |
+| `code-part-modification` | 局部代码修改：最小化修改完成功能，确保无蝴蝶效应，支持独立测试验证（Java/C++/ANSI C/Rust） | 仓库 |
 | `full-analysis` | 完整分析流程：设计解构→代码审查→重复检测→问题侦测→定性评估 | 仓库 |
 | `qualitative-assessment` | 系统定性评估：基于全面分析输出，从设计、开发、运维、非功能等维度总结系统性质 | 仓库 |
 | `long-term-task` | 单次长任务执行协议：理解、澄清、计划确认、连续执行、完成总结（循环系统设计见 `lets-loop`） | 仓库 |
